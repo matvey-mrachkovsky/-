@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Школьный город — электронный дневник v18 (свободные отметки + файлы + PDF)</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,"Segoe UI",sans-serif;background:#eef3fa;color:#1f2937}
+#cloudBar{padding:6px 14px;font-size:14px;color:#fff;background:#6b7280}
+.cloud-ok{background:#15803d}.cloud-off{background:#92400e}.cloud-err{background:#b91c1c}
+header{background:#17307c;color:#fff;padding:14px 18px}
+header .brand{font-size:22px;font-weight:bold}
+header .sub{font-size:12px;opacity:.85;margin-left:8px}
+#goldline{height:5px;background:linear-gradient(90deg,#f5b301,#ffd769)}
+main{max-width:900px;margin:0 auto;padding:14px}
+.card{background:#fff;border:1px solid #d7e0ef;border-radius:4px;padding:16px;margin:12px 0;box-shadow:0 1px 3px rgba(20,40,90,.10)}
+h1.h1{color:#17307c;margin:6px 0 2px;text-align:center}
+.sub2{text-align:center;color:#475569;margin:0 0 10px}
+label{display:block;font-size:13px;color:#334155;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:6px;font-size:14px}
+button{padding:9px 14px;border:0;border-radius:3px;background:#dbe4f3;color:#1e3a8a;font-size:14px;cursor:pointer;margin:6px 6px 0 0}
+button.primary{background:#1d4ed8;color:#fff}
+button.danger{background:#b91c1c;color:#fff}
+button.small{padding:4px 9px;font-size:12px}
+button.active{background:#17307c;color:#fff}
+.tabs2{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin:10px 0}
+.tabs2 button{background:#fff;border:1px solid #cbd5e1}
+.tabs2 button.active{background:#1d4ed8;color:#fff;border-color:#1d4ed8}
+.msg{color:#b91c1c;font-size:13px;min-height:16px}
+.muted{color:#64748b;font-size:12px}
+table{width:100%;border-collapse:collapse;margin:8px 0;font-size:14px}
+th,td{border:1px solid #dbe4f3;padding:6px 8px;text-align:left}
+th{background:#eef3fa}
+input.gcell{padding:5px;width:60px;text-align:center}
+.badge{display:inline-block;background:#fee2e2;color:#b91c1c;border-radius:9px;font-size:11px;padding:1px 7px}
+.badge.ok{background:#dcfce7;color:#15803d}
+.gspan{background:#eef2ff;padding:2px 7px;border-radius:6px;display:inline-block;margin:2px;font-size:13px}
+.gspan.new{background:#dcfce7}
+.gdate{font-size:10px;color:#64748b;margin-left:4px}
+.chip{display:inline-block;background:#eef2ff;border:1px solid #c7d2fe;border-radius:12px;padding:3px 10px;margin:3px;font-size:13px}
+#appbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:14px;padding:8px 0}
+#appbar .grow{flex:1}
+.counter{background:#fff3cd;color:#92400e;padding:3px 10px;border-radius:12px;font-size:12px}
+nav#tabs{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+nav#tabs button{background:#fff;border:1px solid #cbd5e1}
+nav#tabs button.active{background:#17307c;color:#fff;border-color:#17307c}
+#toasts{position:fixed;bottom:14px;right:14px;z-index:50}
+.toast{background:#17307c;color:#fff;padding:10px 14px;border-radius:3px;margin-top:6px;box-shadow:0 2px 8px rgba(0,0,0,.3);font-size:14px;max-width:320px}
+.toast.ok{background:#15803d}
+.toast.err{background:#b91c1c}
+.cred{background:#fefce8;border:1px solid #fde047;padding:10px;border-radius:8px;font-size:14px;margin-top:8px}
+.ann{border-left:4px solid #f5b301;padding:8px 10px;background:#fffdf5;border-radius:6px;margin:8px 0}
+.hw{border-left:4px solid #1d4ed8;padding:8px 10px;background:#f5f8ff;border-radius:6px;margin:8px 0}
+summary{cursor:pointer}
+details{margin:6px 0;border-bottom:1px solid #eef2f7;padding-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.row>*{flex:1;min-width:130px}
+.row>button{flex:0}
+.lockbox{background:#fdecec;border:1px solid #e5a3a3;color:#8a1f1f;padding:10px;border-radius:4px;margin:8px 0;font-size:14px}
+.lockbox.open{background:#eef7ee;border-color:#a8d3a8;color:#1f5c1f}
+.tscroll{overflow-x:auto}
+.tscroll table{min-width:560px}
+td select{width:100%;min-width:110px;font-size:13px;padding:4px}
+.noscript{background:#fff;border:2px solid #b91c1c;border-radius:8px;padding:12px;margin:12px 0}
+.gspan.debt{color:#b91c1c;font-weight:bold}
+select.wsel{width:auto;min-width:64px;padding:4px;font-size:13px}
+input.cmcell{padding:5px;width:150px;font-size:13px}
+@media (max-width:640px){
+  header{padding:10px 12px}header .brand{font-size:18px}header .sub{display:block;margin-left:0;margin-top:2px}
+  main{padding:10px}
+  nav#tabs{position:sticky;top:0;z-index:30;background:#eef3fa;padding:6px 2px;margin:6px 0;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  nav#tabs button{white-space:nowrap;flex:0 0 auto;min-height:40px;padding:8px 12px}
+  button{min-height:40px}
+  input,select,textarea{font-size:16px;padding:10px}
+  input.gcell{width:52px;font-size:16px}
+  .row{flex-direction:column;align-items:stretch}.row>*{min-width:0;width:100%}.row>button{width:100%}
+  #toasts{left:10px;right:10px;bottom:10px}
+  .toast{max-width:none}
+  #appbar{font-size:12px}
+  .card{padding:12px}
+}
+
+/* ===== окно выставления отметки ===== */
+#gmodal{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
+#gmodal[hidden]{display:none}
+.gm-card{background:#fff;border-radius:10px;max-width:340px;width:100%;box-shadow:0 12px 40px rgba(0,0,0,.25);overflow:hidden}
+.gm-head{background:#17307c;color:#fff;padding:10px 14px;font-weight:700;border-bottom:3px solid #f0b429}
+.gm-body{padding:14px}
+.gm-body label{display:block;font-size:12px;color:#6b7280;margin:8px 0 3px}
+.gm-body input,.gm-body select{width:100%;box-sizing:border-box;padding:7px 8px;border:1px solid #cbd5e1;border-radius:6px;font:inherit}
+.gm-who{margin:0 0 6px;font-size:15px}
+.gm-btns{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.gm-btns button{flex:1;white-space:nowrap}
+button.gcell{width:60px;padding:5px 0;text-align:center;background:#fff;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;font:inherit;font-size:14px;color:#111827}
+button.gcell:hover:not(:disabled){border-color:#1d4ed8;color:#1d4ed8}
+button.gcell:disabled{opacity:.55;cursor:default}
+@media (max-width:700px){ button.gcell{width:52px;font-size:16px} }
+</style>
+</head>
+<body>
+<div id="cloudBar" class="cloud-off">☁ подключение…</div>
+<header>
+  <div class="brand">Школьный город<span class="sub">электронный дневник · облачная версия (Firebase)</span></div>
+</header>
+<div id="goldline"></div>
+<main>
+  <noscript><div class="noscript">JavaScript отключён или файл открыт в режиме предпросмотра — кнопки работать не будут. Скачайте файл и откройте его в браузере.</div></noscript>
+  <div id="authScreen"></div>
+  <div id="appScreen" style="display:none">
+    <div id="appbar">
+      <span id="whoami"></span>
+      <span class="grow"></span>
+      <span id="counters"></span>
+      <button class="small" onclick="markAllRead()">Прочитал всё</button>
+      <button class="small" onclick="logout()">Выйти</button>
+    </div>
+    <nav id="tabs"></nav>
+    <div id="content"></div>
+  </div>
+</main>
+<div id="toasts"></div>
+<script>
+'use strict';
+// ================= СОСТОЯНИЕ =================
+var DB = null, me = null, cur = '';
+var cloudReady = false, dirty = false, saveTimer = null;
+var journalClass = '', journalSubject = '', journalDate = '';
+var progClass = '', progSubject = '';
+var schedClass = '', reportClass = '';
+var authTab = 'login';
+var lastCreated = null;
+var LS_DATA = 'sc_v7_db', LS_SESS = 'sc_v7_session', LS_SEEN = 'sc_v7_seen';
+var seenIds = loadSeen();
+
+var firebaseConfig = {
+  apiKey: "AIzaSyBzrmkuFg6Wg1wAlAcCOSXyPZ-6rLEIpYw",
+  authDomain: "school-diary-c9ea0.firebaseapp.com",
+  databaseURL: "https://school-diary-c9ea0-default-rtdb.firebaseio.com",
+  projectId: "school-diary-c9ea0",
+  storageBucket: "school-diary-c9ea0.firebasestorage.app",
+  messagingSenderId: "738975061386",
+  appId: "1:738975061386:web:c86f6202a77a1de3202473"
+};
+
+// ================= УТИЛИТЫ =================
+function $(id){ return document.getElementById(id); }
+function esc(s){ s = String(s == null ? '' : s); return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function uid(){ return 'id' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function todayStr(){ var d = new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
+function fmtTs(ts){ if(!ts) return ''; var d = new Date(ts); return pad2(d.getDate())+'.'+pad2(d.getMonth()+1)+' '+pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function rndCode(){ return String(Math.floor(100000 + Math.random()*900000)); }
+function rndPass(){ var c = 'abcdefghjkmnpqrstuvwxyz23456789', s = ''; for (var i=0;i<6;i++) s += c[Math.floor(Math.random()*c.length)]; return s; }
+function roleName(r){ return r==='admin' ? 'администратор' : (r==='teacher' ? 'учитель' : (r==='director' ? 'директор' : (r==='head' ? 'завуч' : (r==='parent' ? 'родитель' : 'ученик')))); }
+function byFio(a,b){ return a.fio < b.fio ? -1 : 1; }
+function loadSeen(){ try { return JSON.parse(localStorage.getItem(LS_SEEN)) || {grades:[],mail:[]}; } catch(e){ return {grades:[],mail:[]}; } }
+function saveSeen(){ try { localStorage.setItem(LS_SEEN, JSON.stringify(seenIds)); } catch(e){} }
+function toast(msg, type){
+  var t = document.createElement('div');
+  t.className = 'toast ' + (type||'');
+  t.textContent = msg;
+  $('toasts').appendChild(t);
+  setTimeout(function(){ t.remove(); }, 5000);
+}
+
+function newEmpty(){
+  return { meta:{version:18}, school:{name:''},
+    users:{}, classes:{},
+    subjects:['русский язык','математика','литература','история','английский язык','информатика','физика','химия','биология','физкультура'],
+    grades:{}, attendance:{}, mail:{}, announcements:{}, homework:{}, curriculum:{}, schedule:{} };
+}
+function fixDb(){
+  if (!DB) DB = newEmpty();
+  DB.meta = DB.meta || {version:18};
+  DB.users = DB.users || {}; DB.classes = DB.classes || {}; DB.subjects = DB.subjects || [];
+  DB.grades = DB.grades || {}; DB.mail = DB.mail || {}; DB.announcements = DB.announcements || {};
+  DB.homework = DB.homework || {}; DB.attendance = DB.attendance || {}; DB.school = DB.school || {name:''}; DB.curriculum = DB.curriculum || {};
+  DB.schedule = DB.schedule || {}; DB.meta.unlockedMonths = DB.meta.unlockedMonths || [];
+}
+function saveLocal(){ try { localStorage.setItem(LS_DATA, JSON.stringify(DB)); } catch(e){} }
+
+// ================= ОБЛАКО =================
+var DB_REF = null;
+function setCloud(state, msg){
+  var el = $('cloudBar');
+  el.className = 'cloud-' + state;
+  el.textContent = '☁ ' + msg;
+}
+function pushCloud(){
+  if (!DB_REF) { setCloud('off','нет интернета — работаем локально'); return; }
+  fixDb();
+  DB.meta.updatedAt = firebase.database.ServerValue.TIMESTAMP;
+  DB_REF.set(DB).then(function(){ dirty = false; setCloud('ok','облако на связи'); })
+    .catch(function(e){ setCloud('err','ошибка облака: ' + (e.code || e.message)); });
+}
+function schedulePush(){ clearTimeout(saveTimer); saveTimer = setTimeout(pushCloud, 400); }
+function onCloud(snap){
+  cloudReady = true;
+  var remote = snap.val();
+  if (remote === null) {
+    if (DB && DB.users && Object.keys(DB.users).length) pushCloud();
+    return;
+  }
+  var rTs = (remote.meta && remote.meta.updatedAt) || 0;
+  var myTs = (DB && DB.meta && DB.meta.updatedAt) || 0;
+  if (dirty && rTs <= myTs) return; // наше изменение ещё летит — не затираем
+  DB = remote;
+  fixDb();
+  var conv = convertDots(DB);
+  saveLocal();
+  if (conv) { toast('Долги (точки) за прошедшие месяцы автоматически переведены в двойки: ' + conv,'ok'); schedulePush(); }
+  detectNews();
+  restoreSession();
+  render();
+}
+try {
+  if (typeof firebase !== 'undefined') {
+    firebase.initializeApp(firebaseConfig);
+    DB_REF = firebase.database().ref('school_city_base');
+    DB_REF.on('value', onCloud);
+    firebase.database().ref('.info/connected').on('value', function(s){
+      cloudReady = (s.val() === true);
+      setCloud(cloudReady ? 'ok' : 'off', cloudReady ? 'облако на связи' : 'нет связи с облаком — работаем локально');
+    });
+  } else {
+    setCloud('off','нет интернета — облачный режим недоступен');
+  }
+} catch(e) { setCloud('err','ошибка подключения: ' + e.message); }
+
+function mutate(fn, noRender){
+  if (!DB) return;
+  fixDb();
+  fn(DB);
+  saveLocal();
+  schedulePush();
+  if (!noRender) render();
+}
+
+// ================= УВЕДОМЛЕНИЯ =================
+function detectNews(){
+  if (!me || !DB) return;
+  var u = DB.users[me.id];
+  if (!u) { me = null; return; }
+  if (u.role === 'student') {
+    Object.values(DB.grades).forEach(function(g){
+      if (g.studentId === u.id && (g.ts||0) > (u.lastSeenGradesTs||0) && seenIds.grades.indexOf(g.id) < 0) {
+        toast('Новая оценка: ' + g.subject + ' — ' + g.value, 'ok');
+        seenIds.grades.push(g.id);
+        if (seenIds.grades.length > 200) seenIds.grades = seenIds.grades.slice(-200);
+        saveSeen();
+      }
+    });
+  }
+  Object.values(DB.mail).forEach(function(m){
+    if (m.to === u.id && m.from !== u.id && seenIds.mail.indexOf(m.id) < 0) {
+      toast('Новое письмо: ' + (m.subject || '(без темы)'), 'ok');
+      seenIds.mail.push(m.id);
+      if (seenIds.mail.length > 200) seenIds.mail = seenIds.mail.slice(-200);
+      saveSeen();
+    }
+  });
+}
+function newGradesCount(){
+  if (!me || me.role !== 'student') return 0;
+  return Object.values(DB.grades).filter(function(g){ return g.studentId===me.id && (g.ts||0) > (me.lastSeenGradesTs||0); }).length;
+}
+function newMailCount(){
+  if (!me) return 0;
+  return Object.values(DB.mail).filter(function(m){ return m.to===me.id && (m.ts||0) > (me.lastSeenMailTs||0); }).length;
+}
+function markAllRead(){
+  mutate(function(db){
+    var u = db.users[me.id];
+    if (!u) return;
+    u.lastSeenMailTs = Date.now();
+    if (u.role === 'student') u.lastSeenGradesTs = Date.now();
+  });
+}
+
+// ================= СЕССИЯ И ВХОД =================
+function clearSession(){ try { localStorage.removeItem(LS_SESS); sessionStorage.removeItem(LS_SESS); } catch(e){} }
+function setSession(id, remember){
+  try { (remember ? localStorage : sessionStorage).setItem(LS_SESS, id); } catch(e){}
+  restoreSession(); render();
+}
+function restoreSession(){
+  var id = '';
+  try { id = sessionStorage.getItem(LS_SESS) || localStorage.getItem(LS_SESS) || ''; } catch(e){}
+  me = (id && DB && DB.users && DB.users[id]) ? DB.users[id] : null;
+}
+function logout(){ clearSession(); me = null; render(); }
+
+function authMsg(msg){ var el = $('authMsg'); if (el) el.textContent = msg; }
+function switchAuth(kind){
+  authTab = kind;
+  ['login','code','import'].forEach(function(k){
+    var b = $('tabBtn' + k.charAt(0).toUpperCase() + k.slice(1));
+    if (b) b.className = (k === kind ? 'active' : '');
+  });
+  var html = '';
+  if (kind === 'login') {
+    html = `<div class="card">
+      <label>Логин</label><input id="inLogin" autocomplete="username">
+      <label>Пароль</label><input id="inPass" type="password">
+      <label><input type="checkbox" id="inRemember" style="width:auto"> Запомнить меня на этом устройстве</label>
+      <button class="primary" onclick="doLogin()">Войти</button>
+      <p id="authMsg" class="msg"></p>
+    </div>`;
+  } else if (kind === 'code') {
+    html = `<div class="card">
+      <p>Введите код приглашения, выданный администратором, и придумайте себе пароль. Логин вам сообщит администратор.</p>
+      <label>Код приглашения</label><input id="acCode">
+      <label>Придумайте пароль (минимум 6 знаков)</label><input id="acPass" type="password">
+      <label>Повторите пароль</label><input id="acPass2" type="password">
+      <button class="primary" onclick="doActivate()">Активировать аккаунт</button>
+      <p id="authMsg" class="msg"></p>
+    </div>`;
+  } else {
+    html = `<div class="card">
+      <p>Резервный способ: база из файла <b>school-city-base.txt</b>. Загруженные данные заменят текущие и уйдут в облако. Сначала импорт, потом активация по коду — иначе код «не найдётся».</p>
+      <label>Способ 1: выберите файл базы</label><input type="file" id="impFile" accept=".txt,.json">
+      <button onclick="importFileBtn()">Загрузить из файла</button>
+      <label>Способ 2: вставьте текст базы вручную</label>
+      <textarea id="impText" rows="6" placeholder="Вставьте сюда содержимое school-city-base.txt"></textarea>
+      <button class="primary" onclick="importText()">Загрузить данные</button>
+      <p id="authMsg" class="msg"></p>
+    </div>`;
+  }
+  $('authBody').innerHTML = html;
+}
+function renderAuth(hasUsers){
+  var fail = `<div class="card">
+    <b>Не получается войти?</b>
+    <p>Проверьте раскладку клавиатуры (рус/англ) и Caps Lock. Если забыли пароль администратора, а школа ещё учебная — можно начать заново:</p>
+    <button class="danger" onclick="resetSchool()">Сбросить школу и начать заново</button>
+  </div>`;
+  if (!hasUsers) {
+    $('authScreen').innerHTML = `
+      <div class="card">
+        <h2 style="margin-top:0">Первый запуск</h2>
+        <p>В системе пока никого нет — начнём с вас. Создайте администратора школы: он потом добавит учителей и учеников и выдаст им логины с паролями. Пароль запишите: восстановить его программа не умеет.</p>
+        <label>ФИО администратора (например, Сидоров Пётр Иванович)</label><input id="caFio">
+        <label>Логин администратора (латиницей, например admin)</label><input id="caLogin">
+        <label>Пароль (минимум 6 знаков)</label><input id="caPass" type="password">
+        <label>Повторите пароль</label><input id="caPass2" type="password">
+        <button class="primary" onclick="createAdmin()">Создать школу и войти</button>
+        <p id="authMsg" class="msg"></p>
+      </div>` + fail;
+    return;
+  }
+  $('authScreen').innerHTML = `
+    <h1 class="h1">Школьный город</h1>
+    <p class="sub2">Электронный дневник (учебный прототип) · данные в облаке</p>
+    <div class="tabs2">
+      <button id="tabBtnLogin" onclick="switchAuth('login')">Вход</button>
+      <button id="tabBtnCode" onclick="switchAuth('code')">Активация по коду</button>
+      <button id="tabBtnImport" onclick="switchAuth('import')">Импорт базы</button>
+    </div>
+    <div id="authBody"></div>` + fail;
+  switchAuth(authTab);
+}
+function doLogin(){
+  var l = $('inLogin').value.trim().toLowerCase();
+  var p = $('inPass').value;
+  var u = Object.values(DB.users).find(function(x){ return x.login.toLowerCase() === l; });
+  if (!u) return authMsg('Пользователь с таким логином не найден');
+  if (!u.active) return authMsg('Аккаунт не активирован — используйте вкладку «Активация по коду»');
+  if (u.pass !== p) return authMsg('Неверный пароль. Проверьте раскладку клавиатуры и Caps Lock');
+  setSession(u.id, $('inRemember').checked);
+}
+function doActivate(){
+  var code = $('acCode').value.trim();
+  var p1 = $('acPass').value, p2 = $('acPass2').value;
+  var u = Object.values(DB.users).find(function(x){ return x.code === code && !x.active; });
+  if (!code) return authMsg('Введите код приглашения');
+  if (!u) return authMsg('Код не найден или аккаунт уже активирован');
+  if (p1.length < 6) return authMsg('Пароль — минимум 6 знаков');
+  if (p1 !== p2) return authMsg('Пароли не совпадают');
+  mutate(function(db){ db.users[u.id].pass = p1; db.users[u.id].active = true; db.users[u.id].code = ''; });
+  setSession(u.id, true);
+}
+function createAdmin(){
+  var fio = $('caFio').value.trim();
+  var login = $('caLogin').value.trim().toLowerCase();
+  var p1 = $('caPass').value, p2 = $('caPass2').value;
+  if (fio.length < 3) return authMsg('Введите ФИО');
+  if (!/^[a-z0-9._-]{3,}$/.test(login)) return authMsg('Логин — латиница, минимум 3 знака');
+  if (p1.length < 6) return authMsg('Пароль — минимум 6 знаков');
+  if (p1 !== p2) return authMsg('Пароли не совпадают');
+  DB = newEmpty();
+  var id = uid();
+  DB.users[id] = {id:id, fio:fio, login:login, pass:p1, code:'', role:'admin', classId:'', active:true, createdAt:Date.now()};
+  saveLocal();
+  dirty = true;
+  pushCloud();
+  setSession(id, true);
+  toast('Школа создана! Теперь добавьте пользователей во вкладке «Пользователи»','ok');
+}
+function importFileBtn(){
+  var f = $('impFile').files[0];
+  if (!f) return authMsg('Выберите файл');
+  var r = new FileReader();
+  r.onload = function(){ tryImport(String(r.result)); };
+  r.readAsText(f);
+}
+function importText(){ tryImport($('impText').value); }
+function tryImport(text){
+  try {
+    var d = JSON.parse(text);
+    if (!d || !d.users || !Object.keys(d.users).length) return authMsg('В файле нет данных о пользователях');
+    DB = d;
+    fixDb();
+    saveLocal();
+    dirty = true;
+    pushCloud();
+    render();
+    toast('База загружена и отправлена в облако','ok');
+  } catch(e) { authMsg('Не удалось прочитать базу: ' + e.message); }
+}
+function resetSchool(){
+  if (!confirm('Удалить всю базу школы и начать заново?')) return;
+  clearSession();
+  try { localStorage.removeItem(LS_DATA); } catch(e){}
+  me = null;
+  DB = newEmpty();
+  saveLocal();
+  if (DB_REF) DB_REF.set(null);
+  render();
+}
+function exportBase(){
+  var blob = new Blob([JSON.stringify(DB)], {type:'text/plain'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'school-city-base.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+// ================= РЕНДЕР =================
+function tabsFor(role){
+  if (role === 'admin') return [['school','Школа'],['users','Пользователи'],['sched','Расписание'],['prog','Учебная программа'],['reports','Отчёты'],['ann','Объявления'],['mail','Почта']];
+  if (role === 'teacher') return [['journal','Электронный журнал'],['hw','Домашние задания'],['sched','Расписание'],['prog','Учебная программа'],['reports','Отчёты'],['ann','Объявления'],['mail','Почта']];
+  if (role === 'director' || role === 'head') return [['overview','Сводка'],['journal','Электронный журнал'],['sched','Расписание'],['hw','Домашние задания'],['prog','Учебная программа'],['reports','Отчёты'],['ann','Объявления'],['mail','Почта']];
+  if (role === 'parent') return [['sched','Расписание'],['journal','Электронный журнал'],['hw','Домашние задания'],['prog','Учебная программа'],['ann','Объявления'],['mail','Почта']];
+  return [['grades','Успеваемость'],['hw','Домашние задания'],['sched','Расписание'],['ann','Объявления'],['mail','Почта']];
+}
+function go(t){ cur = t; render(); }
+function render(){
+  fixDb();
+  restoreSession();
+  var hasUsers = Object.keys(DB.users).length > 0;
+  if (!me) {
+    $('appScreen').style.display = 'none';
+    $('authScreen').style.display = 'block';
+    renderAuth(hasUsers);
+    return;
+  }
+  $('authScreen').style.display = 'none';
+  $('appScreen').style.display = 'block';
+  var tabs = tabsFor(me.role);
+  var ok = false;
+  tabs.forEach(function(t){ if (t[0] === cur) ok = true; });
+  if (!ok) cur = tabs[0][0];
+  $('whoami').textContent = 'Вы вошли как: ' + me.fio + ' (' + roleName(me.role) + ')';
+  var cs = [];
+  var cg = newGradesCount(), cm = newMailCount();
+  if (me.role === 'student' && cg) cs.push('оценки: ' + cg + ' новых');
+  if (cm) cs.push('почта: ' + cm + ' новых');
+  $('counters').innerHTML = cs.length ? '<span class="counter">' + cs.join(' · ') + '</span>' : '';
+  $('tabs').innerHTML = tabs.map(function(t){
+    return `<button class="${t[0]===cur?'active':''}" onclick="go('${t[0]}')">${t[1]}</button>`;
+  }).join('');
+  renderContent();
+}
+function renderContent(){
+  var html = '';
+  if (cur === 'school' && me.role === 'admin') html = tabSchool();
+  else if (cur === 'users' && me.role === 'admin') html = tabUsers();
+  else if (cur === 'overview' && (me.role === 'director' || me.role === 'head')) html = tabOverview();
+  else if (cur === 'journal' && (me.role === 'teacher' || me.role === 'director' || me.role === 'head' || me.role === 'parent')) html = tabJournal();
+  else if (cur === 'sched') html = tabSched();
+  else if (cur === 'prog' && (me.role === 'teacher' || me.role === 'director' || me.role === 'head' || me.role === 'admin' || me.role === 'parent')) html = tabProg();
+  else if (cur === 'reports' && (me.role === 'teacher' || me.role === 'director' || me.role === 'head' || me.role === 'admin')) html = tabReports();
+  else if (cur === 'grades' && me.role === 'student') html = tabGrades();
+  else if (cur === 'hw') html = tabHw();
+  else if (cur === 'ann') html = tabAnn();
+  else if (cur === 'mail') html = tabMail();
+  else html = '<div class="card">Раздел недоступен для вашей роли</div>';
+  $('content').innerHTML = html;
+}
+
+// ================= ШКОЛА (админ) =================
+function saveSchoolName(){ mutate(function(db){ db.school.name = $('schName').value.trim(); }); toast('Сохранено','ok'); }
+function addClass(){
+  var n = $('ncName').value.trim();
+  if (!n) { toast('Введите название класса','err'); return; }
+  var dup = Object.values(DB.classes).some(function(c){ return c.name.toLowerCase() === n.toLowerCase(); });
+  if (dup) { toast('Такой класс уже есть','err'); return; }
+  var id = uid();
+  mutate(function(db){ db.classes[id] = {id:id, name:n}; });
+  $('ncName') && ($('ncName').value = '');
+  toast('Класс добавлен','ok');
+}
+function delClass(id){
+  if (!confirm('Удалить класс? Ученики класса останутся в системе без класса.')) return;
+  mutate(function(db){
+    delete db.classes[id];
+    Object.values(db.users).forEach(function(u){ if (u.classId === id) u.classId = ''; });
+  });
+}
+function addSubject(){
+  var n = $('nsName').value.trim();
+  if (!n) { toast('Введите название предмета','err'); return; }
+  if (DB.subjects.indexOf(n) >= 0) { toast('Такой предмет уже есть','err'); return; }
+  mutate(function(db){ db.subjects.push(n); });
+  toast('Предмет добавлен','ok');
+}
+function delSubject(i){
+  var s = DB.subjects[i];
+  mutate(function(db){
+    db.subjects.splice(i,1);
+    Object.values(db.users).forEach(function(u){ if (u.subjects) u.subjects = u.subjects.filter(function(x){ return x !== s; }); });
+  });
+}
+function teacherSubjects(u){
+  if (u && u.role === 'teacher' && u.subjects && u.subjects.length) return u.subjects.filter(function(s){ return DB.subjects.indexOf(s) >= 0; });
+  return DB.subjects.slice();
+}
+function toggleTeacherSubj(id, idx, on){
+  mutate(function(db){
+    var u = db.users[id];
+    if (!u || u.role !== 'teacher') return;
+    var s = db.subjects[idx]; if (s == null) return;
+    u.subjects = u.subjects || [];
+    var i = u.subjects.indexOf(s);
+    if (on && i < 0) u.subjects.push(s);
+    if (!on && i >= 0) u.subjects.splice(i,1);
+  }, true);
+}
+
+// ================= ПОЛЬЗОВАТЕЛИ (админ) =================
+function translit(s){
+  var map = {а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'s',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+  var out = '';
+  s = String(s||'').toLowerCase();
+  for (var i=0;i<s.length;i++) out += (map[s[i]] !== undefined ? map[s[i]] : s[i]);
+  return out.replace(/[^a-z]/g,'');
+}
+function makeLogin(fio){
+  var w = fio.trim().split(/\s+/);
+  var base = translit(w[0] || 'user');
+  if (w[1]) base += '.' + translit(w[1]).slice(0,1);
+  if (!base) base = 'user';
+  var login = base, n = 2;
+  while (Object.values(DB.users).some(function(u){ return u.login === login; })) { login = base + n; n++; }
+  return login;
+}
+function auRoleChanged(){ var r = $('auRole').value; $('auClass').style.display = (r === 'student' || r === 'parent') ? '' : 'none'; }
+function addUser(){
+  var fio = $('auFio').value.trim();
+  var role = $('auRole').value;
+  var cls = $('auClass').value;
+  if (fio.length < 3) { toast('Введите ФИО (минимум 3 знака)','err'); return; }
+  if ((role === 'student' || role === 'parent') && !cls) { toast('Выберите класс','err'); return; }
+  var login = makeLogin(fio), pass = rndPass(), code = rndCode(), id = uid();
+  lastCreated = {fio:fio, login:login, pass:pass, code:code};
+  mutate(function(db){
+    db.users[id] = {id:id, fio:fio, login:login, pass:pass, code:code, role:role, classId:cls||'', active:false, createdAt:Date.now()};
+  });
+  toast('Пользователь создан — передайте ему логин и код','ok');
+}
+function delUser(id){
+  var u = DB.users[id];
+  if (!u) return;
+  if (!confirm('Удалить пользователя ' + u.fio + '?')) return;
+  mutate(function(db){ delete db.users[id]; });
+}
+
+
+// ================= ШКОЛА (админ) — РЕНДЕР =================
+function tabSchool(){
+  var classes = Object.values(DB.classes).sort(byFio).map(function(c){
+    var cnt = Object.values(DB.users).filter(function(u){ return u.role==='student' && u.classId===c.id; }).length;
+    return `<tr><td>${esc(c.name)}</td><td>${cnt} чел.</td><td><button class="small danger" onclick="delClass('${c.id}')">Удалить</button></td></tr>`;
+  }).join('') || '<tr><td colspan="3">Классов пока нет — добавьте первый</td></tr>';
+  var subs = DB.subjects.map(function(s, i){
+    return `<span class="chip">${esc(s)} <button class="small" onclick="delSubject(${i})">×</button></span>`;
+  }).join(' ');
+  return `<div class="card"><h3>Школа</h3>
+    <label>Название школы</label><div class="row"><input id="schName" value="${esc(DB.school.name)}"><button onclick="saveSchoolName()">Сохранить название</button></div>
+  </div>
+  <div class="card"><h3>Классы</h3>
+    <table><tr><th>Класс</th><th>Учеников</th><th></th></tr>${classes}</table>
+    <div class="row"><input id="ncName" placeholder="Например: 7Б"><button class="primary" onclick="addClass()">Добавить класс</button></div>
+  </div>
+  <div class="card"><h3>Предметы</h3><div>${subs || '<span class="muted">Список пуст — добавьте предмет</span>'}</div>
+    <div class="row"><input id="nsName" placeholder="Новый предмет"><button class="primary" onclick="addSubject()">Добавить предмет</button></div>
+  </div>
+  <div class="card"><h3>Резервная копия</h3>
+    <p>Облако синхронизирует всё само, но на всякий случай можно скачать базу файлом.</p>
+    <button onclick="exportBase()">Скачать базу (school-city-base.txt)</button>
+  </div>`;
+}
+
+// ================= ПОЛЬЗОВАТЕЛИ (админ) — РЕНДЕР =================
+function tabUsers(){
+  var classes = Object.values(DB.classes).sort(byFio);
+  var last = lastCreated ? `<div class="cred"><b>Создан: ${esc(lastCreated.fio)}</b><br>Логин: <b>${esc(lastCreated.login)}</b> · Пароль: <b>${esc(lastCreated.pass)}</b> · Код активации: <b>${esc(lastCreated.code)}</b><br>Передайте эти данные пользователю лично — записывать их в чат или на доску не стоит.</div>` : '';
+  var rows = Object.values(DB.users).sort(byFio).map(function(u){
+    return `<tr><td>${esc(u.fio)}</td><td>${esc(u.login)}</td><td>${esc(u.pass)}</td><td>${esc(u.code)||'—'}</td><td>${roleName(u.role)}</td><td>${esc((DB.classes[u.classId]||{}).name||'—')}</td><td>${u.active?'<span class="badge ok">активен</span>':'<span class="badge">ждёт кода</span>'}</td><td><button class="small danger" onclick="delUser('${u.id}')">Удалить</button></td></tr>`;
+  }).join('');
+  var tRows = Object.values(DB.users).filter(function(u){ return u.role==='teacher'; }).sort(byFio).map(function(t){
+    var cells = DB.subjects.map(function(s, i){
+      var on = (t.subjects||[]).indexOf(s) >= 0;
+      return `<label style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap;margin:4px 16px 4px 0;font-size:14px;color:#1f2937;font-weight:normal"><input type="checkbox" style="width:auto;margin:0;padding:0"${on?' checked':''} onchange="toggleTeacherSubj('${t.id}',${i},this.checked)"> ${esc(s)}</label>`;
+    }).join('');
+    return `<tr><td style="white-space:nowrap;vertical-align:top">${esc(t.fio)}</td><td>${cells || '<span class="muted">Список предметов пуст — добавьте предметы во вкладке «Школа»</span>'}</td></tr>`;
+  }).join('') || '<tr><td colspan="2">Учителей пока нет</td></tr>';
+  return `${last}
+  <div class="card"><h3>Добавить пользователя</h3>
+    <div class="row">
+      <input id="auFio" placeholder="ФИО">
+      <select id="auRole" onchange="auRoleChanged()"><option value="student">ученик</option><option value="teacher">учитель</option><option value="head">завуч</option><option value="director">директор</option><option value="parent">родитель</option><option value="admin">администратор</option></select>
+      <select id="auClass" style="display:none">${classes.map(function(c){ return `<option value="${c.id}">${esc(c.name)}</option>`; }).join('')}</select>
+    </div>
+    <button class="primary" onclick="addUser()">Добавить — логин, пароль и код создадутся сами</button>
+  </div>
+  <div class="card"><h3>Предметы учителей</h3>
+    <p class="muted">Отметьте, за какой предмет учитель ставит оценки. Если у учителя не отмечено ничего — он может ставить оценки за любой предмет школы.</p>
+    <div class="tscroll"><table><tr><th>Учитель</th><th>Предметы</th></tr>${tRows}</table></div>
+  </div>
+  <div class="card"><h3>Пользователи</h3>
+    <table><tr><th>ФИО</th><th>Логин</th><th>Пароль</th><th>Код</th><th>Роль</th><th>Класс</th><th>Статус</th><th></th></tr>${rows}</table>
+  </div>`;
+}
+
+// ================= ЖУРНАЛ (учитель и админ ведут, остальные смотрят; месяц закрыт — внос запрещён) =================
+var MONTHS_RU = ['январь','февраль','март','апрель','май','июнь','июль','август','сентябрь','октябрь','ноябрь','декабрь'];
+function monthKeyOf(d){ return (d||'').slice(0,7); }
+function curMonthKey(){ var d = new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1); }
+function monthTitle(key){ if (!key) return ''; var p = key.split('-'); return (MONTHS_RU[Number(p[1])-1] || key) + ' ' + p[0]; }
+function isMonthClosed(dateStr){
+  var mk = monthKeyOf(dateStr);
+  if (DB.meta.unlockedMonths && DB.meta.unlockedMonths.indexOf(mk) >= 0) return false;
+  return mk !== curMonthKey();
+}
+function tabJournal(){
+  var canEdit = me.role === 'teacher' || me.role === 'admin';
+  var classes = Object.values(DB.classes).sort(byFio);
+  if (me.role === 'parent') journalClass = me.classId || '';
+  else if (!journalClass) journalClass = classes.length ? classes[0].id : '';
+  var subjAllowed = DB.subjects.slice();
+  if (me.role === 'teacher') { var tsubs = teacherSubjects(me); if (tsubs.length) subjAllowed = tsubs; }
+  if (!journalSubject || subjAllowed.indexOf(journalSubject) < 0) journalSubject = subjAllowed[0] || '';
+  if (!journalDate) journalDate = todayStr();
+  var closed = isMonthClosed(journalDate);
+  var mk = monthKeyOf(journalDate);
+  var students = Object.values(DB.users).filter(function(u){ return u.role==='student' && u.classId===journalClass; }).sort(byFio);
+  var dis = (canEdit && !closed) ? '' : ' disabled';
+  var rows = students.map(function(st){
+    var ex = Object.values(DB.grades).find(function(g){ return g.studentId===st.id && g.subject===journalSubject && g.date===journalDate; });
+    var att = (DB.attendance[journalDate] && DB.attendance[journalDate][st.id]) ? ' checked' : '';
+    var w = ex ? (Number(ex.weight)||1) : 1;
+    var wsel = '<select class="wsel" data-w-student="' + st.id + '"' + dis + '>' + [1,2,3].map(function(n){ return '<option value="' + n + '"' + (w===n?' selected':'') + '>\u00d7' + n + '</option>'; }).join('') + '</select>';
+    return '<tr><td>' + esc(st.fio) + '</td><td><button class="gcell" data-grade-student="' + st.id + '"' + dis + ' onclick="gmOpen(\'' + st.id + '\')">' + (ex?esc(ex.value):'+') + '</button></td><td style="text-align:center">' + wsel + '</td><td><input class="cmcell" data-cm-student="' + st.id + '" maxlength="60" value="' + (ex&&ex.comment?esc(ex.comment):'') + '"' + dis + '></td><td style="text-align:center"><input type="checkbox" data-att-student="' + st.id + '"' + att + dis + '></td></tr>';
+  }).join('');
+  if (!students.length) rows = '<tr><td colspan="5">В этом классе пока нет учеников</td></tr>';
+  var classSel = me.role === 'parent'
+    ? '<p class="muted">Класс ребёнка: <b>' + esc((DB.classes[me.classId]||{}).name||'—') + '</b></p>'
+    : '<select onchange="journalClass=this.value;render()">' + classes.map(function(c){ return '<option value="' + c.id + '"' + (journalClass===c.id?' selected':'') + '>' + esc(c.name) + '</option>'; }).join('') + '</select>';
+  var banner = '';
+  if (closed) {
+    banner = '<div class="lockbox">\ud83d\udd12 Журнал за ' + esc(monthTitle(mk)) + ' закрыт. Месяц уже завершён — вписать оценки и посещаемость нельзя.' + (me.role === 'teacher' ? ' Если нужна правка — обратитесь к администратору.' : '') + '</div>';
+    if (me.role === 'admin') banner += '<p><button class="primary" onclick="unlockMonth(\'' + mk + '\')">Разблокировать месяц для исправлений</button></p>';
+  } else if (mk !== curMonthKey()) {
+    banner = '<div class="lockbox open">\ud83d\udd13 Месяц ' + esc(monthTitle(mk)) + ' разблокирован администратором для исправлений.</div>';
+    if (me.role === 'admin') banner += '<p><button class="danger" onclick="lockMonthBack(\'' + mk + '\')">Заблокировать месяц обратно</button></p>';
+  }
+  var legend = (canEdit && !closed) ? '<p class="muted">Отметка — число 2\u20135 или любой знак: «.» — долг, «н» — не был, можно и слово. Пустая ячейка — отметка удаляется. Вес: \u00d71 — обычное, \u00d72 — важное, \u00d73 — контрольная. «За что» — до 60 символов. При закрытии месяца «.» сама превратится в «2».</p>' : '';
+  return '<div class="card">' +
+    '<h3>Электронный журнал: оценки и посещаемость</h3>' +
+    '<div class="row">' + classSel +
+    '<select onchange="journalSubject=this.value;render()">' + subjAllowed.map(function(s){ return '<option value="' + esc(s) + '"' + (journalSubject===s?' selected':'') + '>' + esc(s) + '</option>'; }).join('') + '</select>' +
+    '<input type="date" value="' + journalDate + '" onchange="journalDate=this.value;render()">' +
+    '<button onclick="pdfMonth()">\ud83d\udcc4 Выгрузить месяц в PDF</button></div>' +
+    banner +
+    '<div class="tscroll"><table><tr><th>Ученик</th><th>Отметка</th><th>Вес</th><th>За что</th><th>Н (болел)</th></tr>' + rows + '</table></div>' +
+    (canEdit && !closed ? '<button class="primary" onclick="saveJournal()">Сохранить — всё уйдёт ученикам само</button>' : '<p class="muted">' + (closed ? 'Месяц закрыт — просмотр без изменений.' : (canEdit ? '' : 'Режим просмотра: выставлять оценки может только учитель.')) + '</p>') +
+    legend +
+    '</div>';
+}
+function unlockMonth(mk){
+  mutate(function(db){
+    db.meta.unlockedMonths = db.meta.unlockedMonths || [];
+    if (db.meta.unlockedMonths.indexOf(mk) < 0) db.meta.unlockedMonths.push(mk);
+  });
+  toast('Месяц разблокирован для исправлений','ok');
+}
+function lockMonthBack(mk){
+  var conv = 0;
+  mutate(function(db){
+    db.meta.unlockedMonths = db.meta.unlockedMonths || [];
+    var i = db.meta.unlockedMonths.indexOf(mk);
+    if (i >= 0) db.meta.unlockedMonths.splice(i,1);
+    conv = convertDots(db);
+  });
+  toast(conv ? ('Месяц снова закрыт. Долги (точки) переведены в двойки: ' + conv) : 'Месяц снова закрыт','ok');
+}
+function saveJournal(){
+  if (me.role !== 'teacher' && me.role !== 'admin') { toast('Выставлять оценки могут только учитель и администратор','err'); return; }
+  if (me.role === 'teacher') { var tsv = teacherSubjects(me); if (tsv.length && tsv.indexOf(journalSubject) < 0) { toast('Этот предмет не закреплён за вами','err'); return; } }
+  if (isMonthClosed(journalDate)) { toast('Журнал за этот месяц закрыт — оценки за прошедший месяц не выставляются','err'); return; }
+  if (!journalSubject || !journalDate) { toast('Выберите предмет и дату','err'); return; }
+  var inputs = document.querySelectorAll('[data-grade-student]');
+  var checks = document.querySelectorAll('[data-att-student]');
+  mutate(function(db){
+    inputs.forEach(function(inp){
+      if (inp.tagName !== 'INPUT') return; // ячейка-кнопка: отметка ставится через окно
+      var sid = inp.dataset.gradeStudent;
+      var v = inp.value.trim().slice(0,12);
+      var wSel = document.querySelector('[data-w-student="' + sid + '"]');
+      var cmIn = document.querySelector('[data-cm-student="' + sid + '"]');
+      var w = wSel ? (Number(wSel.value)||1) : 1;
+      var cm = cmIn ? cmIn.value.trim().slice(0,60) : '';
+      var exist = Object.values(db.grades).find(function(g){ return g.studentId===sid && g.subject===journalSubject && g.date===journalDate; });
+      if (!v) { if (exist) delete db.grades[exist.id]; return; }
+      if (exist) { exist.value = v; exist.weight = w; exist.comment = cm; exist.ts = Date.now(); }
+      else { var id = uid(); db.grades[id] = {id:id, studentId:sid, subject:journalSubject, value:v, date:journalDate, ts:Date.now(), from:me.id, weight:w, comment:cm}; }
+    });
+    db.attendance[journalDate] = db.attendance[journalDate] || {};
+    checks.forEach(function(chk){
+      if (chk.checked) db.attendance[journalDate][chk.dataset.attStudent] = 'н';
+      else delete db.attendance[journalDate][chk.dataset.attStudent];
+    });
+  });
+  toast('Сохранено — ученики увидят это сами','ok');
+}
+
+// ================= ОЦЕНКИ (ученик) =================
+function tabGrades(){
+  var last = me.lastSeenGradesTs || 0;
+  var bySubj = {};
+  Object.values(DB.grades).forEach(function(g){ if (g.studentId === me.id) { (bySubj[g.subject] = bySubj[g.subject] || []).push(g); } });
+  var rows = DB.subjects.map(function(s){
+    var arr = (bySubj[s] || []).sort(function(a,b){ return (a.ts||0)-(b.ts||0); });
+    if (!arr.length) return '<tr><td>' + esc(s) + '</td><td>—</td><td>—</td></tr>';
+    var av = wavg(arr);
+    var avg = av === null ? '—' : av.toFixed(2);
+    var cells = arr.map(function(g){
+      var cls = 'gspan' + ((g.ts||0) > last ? ' new' : '') + (g.value === '.' ? ' debt' : '');
+      var tip = esc((g.comment ? g.comment + ' · ' : '') + 'вес \u00d7' + (g.weight||1) + ' · ' + g.date);
+      return '<span class="' + cls + '" title="' + tip + '">' + esc(g.value) + '<span class="gdate">' + esc(g.date) + '</span></span>';
+    }).join(' ');
+    return '<tr><td>' + esc(s) + '</td><td>' + cells + '</td><td><b>' + avg + '</b></td></tr>';
+  }).join('');
+  return '<div class="card"><h3>Моя успеваемость</h3>' +
+    '<p>Наведите на отметку — покажет, за что она и с каким весом. Красная точка — долг, в средний балл не входит. Отметки с зелёным фоном — новые, вы их ещё не просматривали.</p>' +
+    '<table><tr><th>Предмет</th><th>Отметки</th><th>Средний балл</th></tr>' + rows + '</table>' +
+    '</div>';
+}
+
+// ================= ДОМАШКИ =================
+function progTopicName(c){
+  var total = 0;
+  for (var i=0;i<c.topics.length;i++){
+    total += c.topics[i].lessons;
+    if (c.done < total) return c.topics[i].name;
+  }
+  return 'программа пройдена';
+}
+function hwSuggestText(classId, subject){
+  var c = ((DB.curriculum[classId] || {})[subject]) || {topics:[], done:0};
+  if (!c.topics.length) return {info:'По этому предмету программа ещё не заполнена — тему можно вписать вручную.', topic:''};
+  var topic = progTopicName(c);
+  var total = c.topics.reduce(function(a,t){ return a + t.lessons; }, 0);
+  return {info:'По программе сейчас тема: «' + topic + '» (пройдено ' + Math.min(c.done,total) + ' из ' + total + ' уроков). Тему можно исправить вручную.', topic:topic};
+}
+function hwPick(){
+  var c = $('hwClass') ? $('hwClass').value : '';
+  var s = $('hwSubj') ? $('hwSubj').value : '';
+  var sug = hwSuggestText(c, s);
+  if ($('hwProgInfo')) $('hwProgInfo').textContent = sug.info;
+  if ($('hwTopic')) $('hwTopic').value = sug.topic;
+  if ($('hwAdvance')) $('hwAdvance').checked = true;
+}
+function tabHw(){
+  var classes = Object.values(DB.classes).sort(byFio);
+  var isTeacher = me.role === 'teacher';
+  var list = Object.values(DB.homework).sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  if (me.role === 'student' || me.role === 'parent') list = list.filter(function(h){ return h.classId === me.classId; });
+  var items = list.map(function(h){
+    var t = h.topic ? '<br><span class="muted">Тема урока: ' + esc(h.topic) + '</span>' : '';
+    return `<div class="hw"><b>${esc(h.subject)}</b> — класс ${esc((DB.classes[h.classId]||{}).name||'?')} <span class="muted">сдать до ${esc(h.due||'?')} · добавлено ${fmtTs(h.ts)}</span>${t}<br>${esc(h.text)}${h.file ? '<br><a href="' + h.file.data + '" download="' + esc(h.file.name) + '">📎 ' + esc(h.file.name) + '</a>' : ''}</div>`;
+  }).join('') || '<p class="muted">Домашних заданий пока нет</p>';
+  var form = '';
+  if (isTeacher) {
+    var c0 = classes.length ? classes[0].id : '';
+    var s0 = DB.subjects[0] || '';
+    var sug = hwSuggestText(c0, s0);
+    form = `<div class="card"><h3>Задать домашнее задание</h3>
+      <div class="row">
+        <select id="hwClass" onchange="hwPick()">${classes.map(function(c){ return `<option value="${c.id}">${esc(c.name)}</option>`; }).join('')}</select>
+        <select id="hwSubj" onchange="hwPick()">${DB.subjects.map(function(s){ return `<option>${esc(s)}</option>`; }).join('')}</select>
+        <input type="date" id="hwDue" value="${todayStr()}">
+      </div>
+      <div id="hwProgInfo" class="muted">${esc(sug.info)}</div>
+      <label>Тема урока</label><input id="hwTopic" value="${esc(sug.topic)}">
+      <label><input type="checkbox" id="hwAdvance" style="width:auto" checked> Отметить урок пройденным — программа сдвинется к следующей теме</label>
+      <label>Что задано</label><textarea id="hwText" rows="3"></textarea>
+      <label>Прикрепить файл (до 2 МБ)</label><input type="file" id="hwFile">
+      <button class="primary" onclick="addHw()">Задать</button></div>`;
+  }
+  return `<div class="card"><h3>Домашние задания</h3>${items}</div>` + form;
+}
+function addHw(){
+  var t = $('hwText').value.trim();
+  if (!t) { toast('Напишите, что задано','err'); return; }
+  var topic = $('hwTopic') ? $('hwTopic').value.trim() : '';
+  var advance = $('hwAdvance') ? $('hwAdvance').checked : false;
+  var classId = $('hwClass').value, subject = $('hwSubj').value;
+  readAttach('hwFile', function(att){
+    var id = uid();
+    mutate(function(db){
+      db.homework[id] = {id:id, classId:classId, subject:subject, topic:topic, text:t, due:$('hwDue').value, ts:Date.now(), from:me.id, file:att||null};
+      if (advance && topic) {
+        db.curriculum[classId] = db.curriculum[classId] || {};
+        db.curriculum[classId][subject] = db.curriculum[classId][subject] || {topics:[], done:0};
+        var c = db.curriculum[classId][subject];
+        var total = c.topics.reduce(function(a,x){ return a + x.lessons; }, 0);
+        if (c.done < total) c.done = c.done + 1;
+      }
+    });
+    toast(att ? 'Домашнее задание задано с файлом — класс увидит его сам' : 'Домашнее задание задано — класс увидит его сам','ok');
+  });
+}
+// ================= ПРОГРАММА ОБУЧЕНИЯ =================
+function tabProg(){
+  var classes = Object.values(DB.classes).sort(byFio);
+  var canEdit = (me.role === 'teacher' || me.role === 'admin');
+  if (!progClass) progClass = classes.length ? classes[0].id : '';
+  if (!progSubject) progSubject = DB.subjects[0] || '';
+  var c = (DB.curriculum[progClass] || {})[progSubject] || {topics:[], done:0};
+  var total = c.topics.reduce(function(a,t){ return a + t.lessons; }, 0);
+  var rows = c.topics.map(function(t,i){
+    return `<tr><td>${i+1}</td><td>${esc(t.name)}</td><td>${t.lessons}</td><td>${canEdit?'<button class="small danger" onclick="delTopic('+i+')">×</button>':'—'}</td></tr>`;
+  }).join('') || '<tr><td colspan="4">Тем пока нет — добавьте первую</td></tr>';
+  var status = c.topics.length
+    ? `<p>Пройдено уроков: <b>${Math.min(c.done,total)}</b> из ${total}. Сейчас по программе: <b>${esc(progTopicName(c))}</b>.</p>`
+    : '<p class="muted">Заполните список тем — и при записи домашнего задания система будет сама подставлять текущую тему. Учитель всегда сможет тему исправить вручную.</p>';
+  return `<div class="card"><h3>Учебная программа</h3>
+    <div class="row">
+      <select onchange="progClass=this.value;render()">${classes.map(function(cl){ return `<option value="${cl.id}"${progClass===cl.id?' selected':''}>${esc(cl.name)}</option>`; }).join('')}</select>
+      <select onchange="progSubject=this.value;render()">${DB.subjects.map(function(s){ return `<option value="${esc(s)}"${progSubject===s?' selected':''}>${esc(s)}</option>`; }).join('')}</select>
+    </div>
+    ${status}
+    <table><tr><th>№</th><th>Тема</th><th>Уроков</th><th></th></tr>${rows}</table>
+    ${canEdit ? `<div class="row">
+      <input id="ptName" placeholder="Название темы">
+      <input id="ptLessons" type="number" min="1" value="1" style="width:90px">
+      <button class="primary" onclick="addTopic()">Добавить тему</button>
+      <button class="danger" onclick="resetProg()">Сбросить пройденное</button>
+    </div>` : '<p class="muted">Просмотр: редактировать программу могут учитель и администратор.</p>'}
+    <p class="muted">Темы добавляются по порядку — как идут уроки. Число уроков показывает, сколько занятий отведено на тему. Когда учитель отмечает урок пройденным, программа сама переходит к следующей теме.</p>
+  </div>`;
+}
+function addTopic(){
+  var n = $('ptName').value.trim();
+  if (!n) { toast('Введите название темы','err'); return; }
+  var l = Number($('ptLessons').value) || 1;
+  if (l < 1) l = 1;
+  mutate(function(db){
+    db.curriculum[progClass] = db.curriculum[progClass] || {};
+    db.curriculum[progClass][progSubject] = db.curriculum[progClass][progSubject] || {topics:[], done:0};
+    db.curriculum[progClass][progSubject].topics.push({name:n, lessons:l});
+  });
+}
+function delTopic(i){
+  mutate(function(db){
+    var c = (db.curriculum[progClass] || {})[progSubject];
+    if (c && c.topics) c.topics.splice(i,1);
+  });
+}
+function resetProg(){
+  if (!confirm('Сбросить счётчик пройденных уроков? Список тем останется.')) return;
+  mutate(function(db){
+    var c = (db.curriculum[progClass] || {})[progSubject];
+    if (c) c.done = 0;
+  });
+}
+
+// ================= РАСПИСАНИЕ =================
+var SCHED_DAYS = ['Пн','Вт','Ср','Чт','Пт','Сб'];
+function tabSched(){
+  var canEdit = me.role === 'teacher' || me.role === 'admin';
+  var classes = Object.values(DB.classes).sort(byFio);
+  if (me.role === 'student' || me.role === 'parent') schedClass = me.classId || schedClass;
+  else if (!schedClass) schedClass = classes.length ? classes[0].id : '';
+  var sch = (DB.schedule[schedClass] || {});
+  var head = SCHED_DAYS.map(function(d){ return '<th>' + d + '</th>'; }).join('');
+  var rows = '';
+  for (var l = 1; l <= 8; l++) {
+    rows += '<tr><td><b>' + l + '</b></td>';
+    for (var di = 0; di < SCHED_DAYS.length; di++) {
+      var val = (sch[SCHED_DAYS[di]] || {})[l] || '';
+      if (canEdit) {
+        var opts = '<option value="">—</option>' + DB.subjects.map(function(s){ return '<option value="' + esc(s) + '"' + (val===s?' selected':'') + '>' + esc(s) + '</option>'; }).join('');
+        rows += `<td><select onchange="saveSchedule('${SCHED_DAYS[di]}',${l},this.value)">${opts}</select></td>`;
+      } else {
+        rows += '<td>' + (val ? esc(val) : '<span class="muted">—</span>') + '</td>';
+      }
+    }
+    rows += '</tr>';
+  }
+  var sel = (me.role === 'student' || me.role === 'parent')
+    ? '<p class="muted">Класс: <b>' + esc((DB.classes[schedClass]||{}).name||'—') + '</b></p>'
+    : `<div class="row"><select onchange="schedClass=this.value;render()">${classes.map(function(c){ return `<option value="${c.id}"${schedClass===c.id?' selected':''}>${esc(c.name)}</option>`; }).join('')}</select></div>`;
+  return `<div class="card"><h3>Расписание уроков</h3>
+    ${sel}
+    <div class="tscroll"><table><tr><th>Урок</th>${head}</tr>${rows}</table></div>
+    <p class="muted">${canEdit ? 'Выберите предмет в ячейке или «—» — урока нет. Изменения сохраняются сами и уходят в облако.' : 'Расписание ведут учитель и администратор — для остальных только просмотр.'}</p>
+  </div>`;
+}
+function saveSchedule(day, lesson, val){
+  mutate(function(db){
+    db.schedule[schedClass] = db.schedule[schedClass] || {};
+    db.schedule[schedClass][day] = db.schedule[schedClass][day] || {};
+    if (val) db.schedule[schedClass][day][lesson] = val;
+    else delete db.schedule[schedClass][day][lesson];
+  });
+}
+
+// ================= ОТЧЁТЫ (сводка по месяцам + итоговый отчёт 31 мая) =================
+var YEAR_MONTHS = [['сентябрь',8],['октябрь',9],['ноябрь',10],['декабрь',11],['январь',0],['февраль',1],['март',2],['апрель',3],['май',4]];
+function schoolYearStart(){
+  var d = new Date();
+  return d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
+}
+function yearMonthKeys(){
+  var ys = schoolYearStart();
+  return YEAR_MONTHS.map(function(m){ return {name:m[0], key: ys + '-' + pad2(m[1]+1), year: (m[1] >= 8 ? ys : ys + 1)}; });
+}
+function finalReady(){
+  var d = new Date(), ys = schoolYearStart();
+  return d > new Date(ys + 1, 4, 31, 23, 59, 59);
+}
+function classGrades(clsId){
+  var ids = Object.values(DB.users).filter(function(u){ return u.role==='student' && u.classId===clsId; }).map(function(u){ return u.id; });
+  var from = schoolYearStart() + '-08';
+  var to = (schoolYearStart() + 1) + '-06';
+  return Object.values(DB.grades).filter(function(g){
+    var mk = monthKeyOf(g.date);
+    return ids.indexOf(g.studentId) >= 0 && mk >= from && mk < to;
+  });
+}
+function avgOf(nums){
+  var n = nums.filter(function(v){ return !isNaN(v); });
+  return n.length ? (n.reduce(function(a,b){ return a+b; },0)/n.length) : null;
+}
+function tabReports(){
+  var classes = Object.values(DB.classes).sort(byFio);
+  if (!reportClass) reportClass = classes.length ? classes[0].id : '';
+  var gs = classGrades(reportClass);
+  var mRows = yearMonthKeys().map(function(m){
+    var arr = gs.filter(function(g){ return monthKeyOf(g.date) === m.key; });
+    var avg = wavg(arr);
+    return `<tr><td>${esc(m.name)} ${m.year}</td><td>${arr.length || '—'}</td><td>${avg === null ? '—' : avg.toFixed(2)}</td></tr>`;
+  }).join('');
+  var sRows = DB.subjects.map(function(s){
+    var arr = gs.filter(function(g){ return g.subject === s; });
+    var avg = wavg(arr);
+    return `<tr><td>${esc(s)}</td><td>${arr.length || '—'}</td><td>${avg === null ? '—' : avg.toFixed(2)}</td></tr>`;
+  }).join('');
+  var formed = finalReady();
+  var preview = me.role === 'admin' && !formed;
+  var finalHtml = '';
+  if (!formed && !preview) {
+    finalHtml = `<div class="card"><h3>Итоговый отчёт за учебный год</h3><p class="muted">Сформируется 31 мая ${schoolYearStart()+1} — автоматически, по всем месяцам учебного года.</p></div>`;
+  } else {
+    if (preview) finalHtml = `<div class="lockbox open">Предпросмотр итогового отчёта (сформируется 31 мая ${schoolYearStart()+1}).</div>`;
+    var students = Object.values(DB.users).filter(function(u){ return u.role==='student' && u.classId===reportClass; }).sort(byFio);
+    var head = students.map(function(st){ return '<th>' + esc(st.fio.split(' ')[0]) + '</th>'; }).join('');
+    var fRows = DB.subjects.map(function(s){
+      var cells = students.map(function(st){
+        var arr = gs.filter(function(g){ return g.studentId===st.id && g.subject===s; });
+        var avg = wavg(arr);
+        return '<td>' + (avg === null ? '—' : avg.toFixed(2)) + '</td>';
+      }).join('');
+      return `<tr><td>${esc(s)}</td>${cells}</tr>`;
+    }).join('');
+    var totCells = students.map(function(st){
+      var avgs = DB.subjects.map(function(s){
+        var arr = gs.filter(function(g){ return g.studentId===st.id && g.subject===s; });
+        return wavg(arr);
+      }).filter(function(v){ return v !== null; });
+      return '<td><b>' + (avgs.length ? (avgs.reduce(function(a,b){ return a+b; },0)/avgs.length).toFixed(2) : '—') + '</b></td>';
+    }).join('');
+    finalHtml += `<div class="card"><h3>Итоговый отчёт за учебный год — класс ${esc((DB.classes[reportClass]||{}).name||'?')}</h3>
+      <div class="tscroll"><table><tr><th>Предмет</th>${head}</tr>${fRows}<tr><td><b>Средний по предметам</b></td>${totCells}</tr></table><p><button onclick="pdfFinal()">📄 Итоговый отчёт в PDF</button></p></div></div>`;
+  }
+  return `<div class="card"><h3>Отчёты</h3>
+    <p>Сводка за учебный год: ${schoolYearStart()}–${schoolYearStart()+1}. Закрытые месяцы входят в отчёт как есть.</p>
+    <div class="row"><select onchange="reportClass=this.value;render()">${classes.map(function(c){ return `<option value="${c.id}"${reportClass===c.id?' selected':''}>${esc(c.name)}</option>`; }).join('')}</select><button onclick="pdfReports()">📄 Отчёты в PDF</button></div>
+    <h3>По месяцам</h3>
+    <table><tr><th>Месяц</th><th>Оценок</th><th>Средний балл</th></tr>${mRows}</table>
+    <h3>По предметам</h3>
+    <table><tr><th>Предмет</th><th>Оценок</th><th>Средний балл</th></tr>${sRows}</table>
+  </div>` + finalHtml;
+}
+
+// ================= ОБЗОР (директор и завуч) =================
+function tabOverview(){
+  var users = Object.values(DB.users);
+  var roles = [['student','ученики'],['teacher','учителя'],['head','завучи'],['director','директора'],['admin','администраторы'],['parent','родители']];
+  var rRows = roles.map(function(r){
+    var n = users.filter(function(u){ return u.role === r[0]; }).length;
+    return `<tr><td>${r[1]}</td><td>${n}</td></tr>`;
+  }).join('');
+  var cRows = Object.values(DB.classes).sort(byFio).map(function(c){
+    var n = users.filter(function(u){ return u.role==='student' && u.classId===c.id; }).length;
+    return `<tr><td>${esc(c.name)}</td><td>${n}</td></tr>`;
+  }).join('') || '<tr><td colspan="2">Классов пока нет</td></tr>';
+  var anns = Object.values(DB.announcements).sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).slice(0,5).map(function(a){ return `<li>${esc(a.title)}</li>`; }).join('') || '<li class="muted">объявлений пока нет</li>';
+  var hws = Object.values(DB.homework).sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).slice(0,5).map(function(h){ return `<li>${esc(h.subject)} — класс ${esc((DB.classes[h.classId]||{}).name||'?')}</li>`; }).join('') || '<li class="muted">заданий пока нет</li>';
+  return `<div class="card"><h3>Сводка школы</h3>
+    <p>Школа: <b>${esc(DB.school.name)}</b></p>
+    <table><tr><th>Люди</th><th>Сколько</th></tr>${rRows}</table>
+    <table><tr><th>Класс</th><th>Учеников</th></tr>${cRows}</table>
+    <p>Всего оценок: <b>${Object.keys(DB.grades).length}</b> · домашних заданий: <b>${Object.keys(DB.homework).length}</b> · объявлений: <b>${Object.keys(DB.announcements).length}</b></p>
+    <h3>Последние объявления</h3><ul>${anns}</ul>
+    <h3>Последние домашние задания</h3><ul>${hws}</ul>
+  </div>`;
+}
+
+// ================= ОБЪЯВЛЕНИЯ =================
+function tabAnn(){
+  var canPost = ['student','parent'].indexOf(me.role) < 0;
+  var items = Object.values(DB.announcements).sort(function(a,b){ return (b.ts||0)-(a.ts||0); }).map(function(a){
+    var f = a.file ? '<br><a href="' + a.file.data + '" download="' + esc(a.file.name) + '">\ud83d\udcce ' + esc(a.file.name) + '</a>' : '';
+    return '<div class="ann"><b>' + esc(a.title) + '</b> <span class="muted">' + fmtTs(a.ts) + ' \u00b7 ' + esc((DB.users[a.from]||{}).fio||'') + '</span><br>' + esc(a.text) + f + '</div>';
+  }).join('') || '<p class="muted">Объявлений пока нет</p>';
+  var form = '';
+  if (canPost) {
+    form = '<div class="card"><h3>Новое объявление</h3>' +
+      '<label>Заголовок</label><input id="anTitle">' +
+      '<label>Текст</label><textarea id="anText" rows="3"></textarea>' +
+      '<label>Прикрепить файл (до 2 МБ)</label><input type="file" id="anFile">' +
+      '<button class="primary" onclick="addAnn()">Опубликовать</button></div>';
+  }
+  return '<div class="card"><h3>Объявления</h3>' + items + '</div>' + form;
+}
+function addAnn(){
+  var title = $('anTitle').value.trim(), text = $('anText').value.trim();
+  if (!title || !text) { toast('Заполните заголовок и текст','err'); return; }
+  readAttach('anFile', function(att){
+    var id = uid();
+    mutate(function(db){ db.announcements[id] = {id:id, title:title, text:text, ts:Date.now(), from:me.id, file:att||null}; });
+    toast(att ? 'Объявление опубликовано с файлом' : 'Объявление опубликовано','ok');
+  });
+}
+
+// ================= ПОЧТА =================
+function tabMail(){
+  var users = Object.values(DB.users).filter(function(u){ return u.active && u.id !== me.id; }).sort(byFio);
+  var inbox = Object.values(DB.mail).filter(function(m){ return m.to === me.id; }).sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  var sent = Object.values(DB.mail).filter(function(m){ return m.from === me.id; }).sort(function(a,b){ return (b.ts||0)-(a.ts||0); });
+  function row(m){
+    return `<details ontoggle="if(this.open) markMailRead('${m.id}')"><summary>${m.read ? '' : '<span class="badge">новое</span> '}<b>${esc((DB.users[m.from]||{}).fio||'?')}</b> → ${esc((DB.users[m.to]||{}).fio||'?')} <span class="muted">${fmtTs(m.ts)}</span><br>${esc(m.subject||'(без темы)')}</summary><p>${esc(m.text)}</p></details>`;
+  }
+  var inboxHtml = inbox.map(row).join('') || '<p class="muted">Входящих писем нет</p>';
+  var sentHtml = sent.map(row).join('') || '<p class="muted">Отправленных писем нет</p>';
+  var compose = users.length ? `<div class="card"><h3>Написать письмо</h3>
+    <label>Кому</label><select id="mTo">${users.map(function(u){ return `<option value="${u.id}">${esc(u.fio)} (${roleName(u.role)})</option>`; }).join('')}</select>
+    <label>Тема</label><input id="mSubj">
+    <label>Текст</label><textarea id="mText" rows="3"></textarea>
+    <button class="primary" onclick="sendMail()">Отправить</button></div>`
+    : '<div class="card">Пока некому писать: активируйте пользователей на странице администратора</div>';
+  return `<div class="card"><h3>Входящие</h3>${inboxHtml}</div>
+    <div class="card"><h3>Отправленные</h3>${sentHtml}</div>` + compose;
+}
+function sendMail(){
+  var to = $('mTo').value, subj = $('mSubj').value.trim(), text = $('mText').value.trim();
+  if (!to || !text) { toast('Выберите получателя и напишите текст','err'); return; }
+  var id = uid();
+  mutate(function(db){ db.mail[id] = {id:id, from:me.id, to:to, subject:subj, text:text, ts:Date.now(), read:false}; });
+  toast('Письмо отправлено','ok');
+}
+function markMailRead(id){
+  if (!DB.mail[id] || DB.mail[id].read) return;
+  mutate(function(db){ if (db.mail[id] && !db.mail[id].read) db.mail[id].read = true; }, true);
+}
+
+// ================= ВЕС, ДОЛГИ И ФАЙЛЫ =================
+function wavg(arr){
+  var s = 0, n = 0;
+  (arr||[]).forEach(function(g){
+    var v = Number(g.value);
+    if (!isNaN(v)) { var w = Number(g.weight)||1; s += v*w; n += w; }
+  });
+  return n ? s/n : null;
+}
+function convertDots(db){
+  if (!db || !db.grades) return 0;
+  var n = 0;
+  var now = new Date();
+  var nowMk = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+  var unlocked = (db.meta && db.meta.unlockedMonths) || [];
+  Object.values(db.grades).forEach(function(g){
+    if (g.value !== '.') return;
+    var mk = (g.date || '').slice(0, 7);
+    if (!mk) return;
+    if (mk === nowMk) return;
+    if (unlocked.indexOf(mk) >= 0) return;
+    g.value = '2'; g.auto = true; n++;
+  });
+  return n;
+}
+function readAttach(inputId, cb){
+  var el = $(inputId);
+  var f = el && el.files && el.files[0];
+  if (!f) { cb(null); return; }
+  if (f.size > 2*1024*1024) { toast('Файл больше 2 МБ — выберите поменьше','err'); cb(null); return; }
+  var r = new FileReader();
+  r.onload = function(){ cb({name:f.name, type:f.type||'file', data:r.result}); };
+  r.onerror = function(){ toast('Не удалось прочитать файл','err'); cb(null); };
+  r.readAsDataURL(f);
+}
+
+// ================= ВЫГРУЗКА В PDF =================
+function printHtml(title, body){
+  var w = window.open('', '_blank');
+  if (!w) { toast('Разрешите всплывающие окна — они нужны для печати в PDF','err'); return; }
+  w.document.write('<html><head><meta charset="utf-8"><title>' + esc(title) + '</title><style>body{font-family:Arial,sans-serif;font-size:12px;margin:24px}h2{margin:0 0 4px}.sub{color:#666;margin-bottom:12px;font-size:11px}table{border-collapse:collapse;width:100%;margin:10px 0}td,th{border:1px solid #333;padding:4px 6px;font-size:11px}th{background:#eee}.foot{margin-top:16px;color:#666;font-size:10px}</style></head><body>' + body + '<div class="foot">Сформировано: ' + todayStr() + ' · ' + esc(me.fio) + ' · Школьный город</div></body></html>');
+  w.document.close();
+  w.focus();
+  w.print();
+}
+function pdfMonth(){
+  var students = Object.values(DB.users).filter(function(u){ return u.role==='student' && u.classId===journalClass; }).sort(byFio);
+  var gs = Object.values(DB.grades).filter(function(g){ return g.subject===journalSubject && monthKeyOf(g.date)===monthKeyOf(journalDate) && students.some(function(s){ return s.id===g.studentId; }); });
+  var dates = [];
+  gs.forEach(function(g){ if (dates.indexOf(g.date) < 0) dates.push(g.date); });
+  dates.sort();
+  if (!dates.length) { toast('За этот месяц оценок по предмету нет — печатать нечего','err'); return; }
+  var cls = (DB.classes[journalClass]||{}).name || '?';
+  var head = dates.map(function(d){ return '<th>' + d.slice(8) + '.' + d.slice(5,7) + '</th>'; }).join('');
+  var rows = students.map(function(st){
+    var cells = dates.map(function(d){ var g = gs.find(function(x){ return x.studentId===st.id && x.date===d; }); return '<td>' + (g ? esc(g.value) : '') + '</td>'; }).join('');
+    var av = wavg(gs.filter(function(g){ return g.studentId===st.id; }));
+    return '<tr><td>' + esc(st.fio) + '</td>' + cells + '<td><b>' + (av===null?'—':av.toFixed(2)) + '</b></td></tr>';
+  }).join('');
+  var det = gs.sort(function(a,b){ return (a.ts||0)-(b.ts||0); }).map(function(g){
+    return '<tr><td>' + esc(g.date) + '</td><td>' + esc((DB.users[g.studentId]||{}).fio||'?') + '</td><td>' + esc(g.value) + '</td><td>×' + (g.weight||1) + '</td><td>' + esc(g.comment||'') + '</td></tr>';
+  }).join('');
+  var body = '<h2>Журнал: ' + esc(journalSubject) + ' — класс ' + esc(cls) + '</h2><div class="sub">' + esc(monthTitle(monthKeyOf(journalDate))) + '</div><table><tr><th>Ученик</th>' + head + '<th>Ср.</th></tr>' + rows + '</table><h2 style="margin-top:18px">Подробно</h2><table><tr><th>Дата</th><th>Ученик</th><th>Отметка</th><th>Вес</th><th>За что</th></tr>' + det + '</table>';
+  printHtml('Школьный город — журнал', body);
+}
+function pdfReports(){
+  var cls = (DB.classes[reportClass]||{}).name || '?';
+  var gs = classGrades(reportClass);
+  var mRows = yearMonthKeys().map(function(m){
+    var arr = gs.filter(function(g){ return monthKeyOf(g.date) === m.key; });
+    var av = wavg(arr);
+    return '<tr><td>' + esc(m.name) + ' ' + m.year + '</td><td>' + (arr.length||'—') + '</td><td>' + (av===null?'—':av.toFixed(2)) + '</td></tr>';
+  }).join('');
+  var sRows = DB.subjects.map(function(s){
+    var arr = gs.filter(function(g){ return g.subject === s; });
+    var av = wavg(arr);
+    return '<tr><td>' + esc(s) + '</td><td>' + (arr.length||'—') + '</td><td>' + (av===null?'—':av.toFixed(2)) + '</td></tr>';
+  }).join('');
+  var body = '<h2>Отчёты — класс ' + esc(cls) + '</h2><div class="sub">Учебный год: ' + schoolYearStart() + '–' + (schoolYearStart()+1) + '</div><h3>По месяцам</h3><table><tr><th>Месяц</th><th>Оценок</th><th>Средний балл</th></tr>' + mRows + '</table><h3>По предметам</h3><table><tr><th>Предмет</th><th>Оценок</th><th>Средний балл</th></tr>' + sRows + '</table>';
+  printHtml('Школьный город — отчёты', body);
+}
+function pdfFinal(){
+  var cls = (DB.classes[reportClass]||{}).name || '?';
+  var gs = classGrades(reportClass);
+  var students = Object.values(DB.users).filter(function(u){ return u.role==='student' && u.classId===reportClass; }).sort(byFio);
+  if (!students.length) { toast('В классе нет учеников — печатать нечего','err'); return; }
+  var head = students.map(function(st){ return '<th>' + esc(st.fio.split(' ')[0]) + '</th>'; }).join('');
+  var fRows = DB.subjects.map(function(s){
+    var cells = students.map(function(st){
+      var arr = gs.filter(function(g){ return g.studentId===st.id && g.subject===s; });
+      var av = wavg(arr);
+      return '<td>' + (av===null?'—':av.toFixed(2)) + '</td>';
+    }).join('');
+    return '<tr><td>' + esc(s) + '</td>' + cells + '</tr>';
+  }).join('');
+  var totCells = students.map(function(st){
+    var avgs = DB.subjects.map(function(s){
+      var arr = gs.filter(function(g){ return g.studentId===st.id && g.subject===s; });
+      return wavg(arr);
+    }).filter(function(v){ return v !== null; });
+    var t = avgs.length ? (avgs.reduce(function(a,b){ return a+b; },0)/avgs.length).toFixed(2) : '—';
+    return '<td><b>' + t + '</b></td>';
+  }).join('');
+  var body = '<h2>Итоговый отчёт за учебный год — класс ' + esc(cls) + '</h2><div class="sub">' + schoolYearStart() + '–' + (schoolYearStart()+1) + '</div><table><tr><th>Предмет</th>' + head + '</tr>' + fRows + '<tr><td><b>Средний по предметам</b></td>' + totCells + '</tr></table>';
+  printHtml('Школьный город — итоговый отчёт', body);
+}
+
+// ================= СТАРТ =================
+function boot(){
+  try {
+    var cached = localStorage.getItem(LS_DATA);
+    if (cached) DB = JSON.parse(cached);
+  } catch(e) { DB = null; }
+  if (!DB) DB = newEmpty();
+  fixDb();
+  var conv = convertDots(DB);
+  if (conv) { saveLocal(); toast('Долги (точки) за прошедшие месяцы автоматически переведены в двойки: ' + conv,'ok'); }
+  restoreSession();
+  render();
+}
+// ===== ОКНО ОТМЕТКИ (журнал) =====
+var gmStudent = null;
+function gmOpen(sid){
+  if (me.role !== 'teacher' && me.role !== 'admin') return;
+  if (!journalSubject || !journalDate) { toast('Выберите предмет и дату','err'); return; }
+  if (me.role === 'teacher') { var tsv = teacherSubjects(me); if (tsv.length && tsv.indexOf(journalSubject) < 0) { toast('Этот предмет не закреплён за вами','err'); return; } }
+  gmStudent = sid;
+  var st = DB.users[sid] || {fio:'?'};
+  var ex = Object.values(DB.grades).find(function(g){ return g.studentId===sid && g.subject===journalSubject && g.date===journalDate; });
+  var w = ex ? (Number(ex.weight)||1) : 1;
+  document.getElementById('gm-body').innerHTML =
+    '<p class="gm-who"><b>' + esc(st.fio) + '</b> — ' + esc(journalSubject) + '</p>' +
+    '<label>За какую дату</label><input type="date" id="gm-date" value="' + journalDate + '">' +
+    '<label>Отметка</label><input id="gm-val" maxlength="12" value="' + (ex?esc(ex.value):'') + '" placeholder="2–5, точка — долг, н — не был">' +
+    '<label>Вес</label><select id="gm-weight">' + [1,2,3].map(function(n){ return '<option value="' + n + '"' + (w===n?' selected':'') + '>\u00d7' + n + (n===1?' — обычная':n===2?' — важная':' — контрольная') + '</option>'; }).join('') + '</select>' +
+    '<label>Комментарий (увидят ученики)</label><input id="gm-cm" maxlength="60" value="' + (ex&&ex.comment?esc(ex.comment):'') + '" placeholder="За что оценка">' +
+    '<div class="gm-btns"><button class="primary" onclick="gmSave()">Сохранить</button>' +
+    (ex ? '<button onclick="gmDel()">Удалить отметку</button>' : '') +
+    '<button onclick="gmClose()">Отмена</button></div>';
+  document.getElementById('gmodal').hidden = false;
+}
+function gmClose(){ document.getElementById('gmodal').hidden = true; gmStudent = null; }
+function gmSave(){
+  if (!gmStudent) { gmClose(); return; }
+  var d = document.getElementById('gm-date').value;
+  if (!d) { toast('Укажите дату','err'); return; }
+  if (isMonthClosed(d)) { toast('Журнал за этот месяц закрыт — оценки за прошедший месяц не выставляются','err'); return; }
+  var v = document.getElementById('gm-val').value.trim().slice(0,12);
+  var w = Number(document.getElementById('gm-weight').value)||1;
+  var cm = document.getElementById('gm-cm').value.trim().slice(0,60);
+  mutate(function(db){
+    var ex = Object.values(db.grades).find(function(g){ return g.studentId===gmStudent && g.subject===journalSubject && g.date===d; });
+    if (!v) { if (ex) delete db.grades[ex.id]; }
+    else if (ex) { ex.value = v; ex.weight = w; ex.comment = cm; ex.ts = Date.now(); }
+    else { var id = uid(); db.grades[id] = {id:id, studentId:gmStudent, subject:journalSubject, value:v, date:d, ts:Date.now(), from:me.id, weight:w, comment:cm}; }
+  });
+  journalDate = d;
+  gmClose();
+  render();
+  toast('Сохранено — ученики увидят это сами','ok');
+}
+function gmDel(){
+  if (!gmStudent) { gmClose(); return; }
+  var d = document.getElementById('gm-date').value || journalDate;
+  if (isMonthClosed(d)) { toast('Журнал за этот месяц закрыт — оценки за прошедший месяц не удаляются','err'); return; }
+  mutate(function(db){
+    var ex = Object.values(db.grades).find(function(g){ return g.studentId===gmStudent && g.subject===journalSubject && g.date===d; });
+    if (ex) delete db.grades[ex.id];
+  });
+  journalDate = d;
+  gmClose();
+  render();
+  toast('Отметка удалена','ok');
+}
+
+boot();
+</script>
+<div id="gmodal" hidden onclick="if(event.target===this)gmClose()">
+  <div class="gm-card">
+    <div class="gm-head">Выставление отметки</div>
+    <div class="gm-body" id="gm-body"></div>
+  </div>
+</div>
+</body>
+</html>
